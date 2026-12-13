@@ -1,0 +1,1080 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <!-- وسم العرض المعدل لمنع التكبير والتحرك تماماً -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>محرر مِداد للمستندات</title>
+    <style>
+        :root {
+            --bg-app: #f1f5f9;
+            --bg-card: #ffffff;
+            --border-color: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --accent-light: #eff6ff;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        /* تثبيت أبعاد شاشة العرض ومنع الاهتزاز أو الحركة الجانبية */
+        html, body {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            position: fixed; /* يثبت الصفحة تماماً في الهواتف لمنع السحب العشوائي */
+            overscroll-behavior: none; /* يمنع الارتداد المطاطي للمتصفح */
+            touch-action: pan-y; /* يمنع التقريب بإصبعين ويسمح فقط بالتمرير العمودي */
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* شريط التطبيق العلوي */
+        .app-header {
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 57px;
+            flex-shrink: 0;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* زر القائمة للشاشات الصغيرة */
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-main);
+            padding: 6px;
+            border-radius: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-toggle:hover {
+            background-color: var(--bg-app);
+        }
+
+        .app-logo {
+            width: 28px;
+            height: 28px;
+            color: var(--primary);
+        }
+
+        .app-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        /* حاوية التقسيم الرئيسي */
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* شاشة التعتيم الخلفية بالجوال */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 57px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 80;
+        }
+
+        /* الشريط الجانبي */
+        .sidebar {
+            width: 250px;
+            background-color: var(--bg-card);
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 90;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sidebar-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-new-doc {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.15s ease-in-out;
+        }
+
+        .btn-new-doc:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* قائمة المستندات */
+        .doc-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .doc-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            border: 1px solid transparent;
+        }
+
+        .doc-item:hover {
+            background-color: var(--bg-app);
+        }
+
+        .doc-item.active {
+            background-color: var(--accent-light);
+            border-color: rgba(37, 99, 217, 0.15);
+            color: var(--primary);
+        }
+
+        .doc-name {
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 120px;
+        }
+
+        .doc-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+            transition: opacity 0.15s ease-in-out;
+        }
+
+        .doc-item:hover .doc-actions, .doc-item.active .doc-actions {
+            opacity: 1;
+        }
+
+        .btn-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-icon:hover {
+            background-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-icon-delete:hover {
+            background-color: #fef2f2;
+            color: var(--danger);
+        }
+
+        /* مساحة العمل ومحرر النصوص */
+        .workspace {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-scroller {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        .editor-wrapper {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* شريط الأدوات */
+        .toolbar {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+
+        .toolbar button, .toolbar select {
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toolbar button:hover, .toolbar select:hover {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+            border-color: var(--border-color);
+        }
+
+        .divider {
+            width: 1px;
+            height: 20px;
+            background-color: var(--border-color);
+            margin: 0 4px;
+        }
+
+        .color-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 0 4px;
+        }
+
+        .color-selector input[type="color"] {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+        }
+
+        .color-selector input[type="color"]::-webkit-color-swatch {
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-action {
+            font-weight: 500;
+            background-color: var(--bg-app) !important;
+            border-color: var(--border-color) !important;
+        }
+
+        .btn-primary {
+            background-color: var(--primary) !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover) !important;
+        }
+
+        .btn-danger {
+            color: var(--danger) !important;
+        }
+
+        .btn-danger:hover {
+            background-color: #fef2f2 !important;
+            border-color: #fca5a5 !important;
+        }
+
+        /* الورقة البيضاء المخصصة للكتابة */
+        .paper {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            min-height: 700px;
+            padding: 60px 80px;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.8;
+            color: var(--text-main);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        .paper:focus {
+            border-color: #94a3b8;
+        }
+
+        .paper table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+
+        .paper table td {
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            min-width: 50px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+        }
+
+        .checklist-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        /* شريط التذييل */
+        .status-bar {
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            padding: 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+            height: 38px;
+            flex-shrink: 0;
+            align-items: center;
+        }
+
+        /* نظام نوافذ الحوار المخصص */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .custom-modal {
+            background-color: var(--bg-card);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+
+        .modal-message {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            outline: none;
+            font-size: 14px;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
+
+        .modal-input:focus {
+            border-color: var(--primary);
+        }
+
+        .modal-footer {
+            background-color: #f8fafc;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .modal-btn-confirm {
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+        }
+
+        .modal-btn-confirm:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .modal-btn-cancel {
+            background-color: #ffffff;
+            color: var(--text-muted);
+        }
+
+        .modal-btn-cancel:hover {
+            background-color: var(--bg-app);
+            color: var(--text-main);
+        }
+
+        /* التجاوب مع الجوال */
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: inline-flex;
+            }
+
+            .sidebar {
+                position: fixed;
+                right: -250px;
+                top: 57px;
+                bottom: 0;
+                width: 250px;
+                transition: right 0.3s ease-in-out;
+                box-shadow: -4px 0 12px rgba(0, 0, 0, 0.15);
+            }
+
+            .sidebar.open {
+                right: 0;
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .toolbar {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                justify-content: flex-start;
+                padding: 6px;
+                width: 100%;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .toolbar::-webkit-scrollbar {
+                display: none;
+            }
+
+            .toolbar button, .toolbar select, .toolbar .color-selector {
+                flex-shrink: 0;
+            }
+
+            .paper {
+                padding: 24px 16px;
+                min-height: 500px;
+                font-size: 15px;
+            }
+
+            .editor-scroller {
+                padding: 12px;
+            }
+        }
+
+        @media print {
+            body, .workspace {
+                background-color: #ffffff;
+                padding: 0;
+                overflow: visible;
+                height: auto;
+            }
+            .app-header, .sidebar, .toolbar, .status-bar, .sidebar-overlay {
+                display: none !important;
+            }
+            .main-layout {
+                display: block;
+                height: auto;
+            }
+            .editor-scroller {
+                padding: 0;
+                overflow: visible;
+            }
+            .editor-wrapper {
+                max-width: 100%;
+            }
+            .paper {
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                min-height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="logo-container">
+            <button class="menu-toggle" onclick="toggleSidebar()" title="عرض قائمة المستندات">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <svg class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span class="app-title">محرر مِداد للمستندات</span>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-title">قائمة المستندات</span>
+                <button class="btn-new-doc" onclick="createNewDocument()">مستند جديد</button>
+            </div>
+            <div id="doc-list" class="doc-list"></div>
+        </aside>
+
+        <main class="workspace">
+            <div class="editor-scroller">
+                <div class="editor-wrapper">
+                    
+                    <section class="toolbar" id="toolbar">
+                        <button onclick="format('bold')" title="خط عريض"><b>B</b></button>
+                        <button onclick="format('italic')" title="خط مائل"><i>I</i></button>
+                        <button onclick="format('underline')" title="خط تحته سطر"><u>U</u></button>
+                        <button onclick="format('strikeThrough')" title="يتوسطه سطر"><strike>S</strike></button>
+                        
+                        <span class="divider"></span>
+
+                        <button onclick="format('justifyRight')" title="محاذاة لليمين">يمين</button>
+                        <button onclick="format('justifyCenter')" title="توسيط">توسيط</button>
+                        <button onclick="format('justifyLeft')" title="محاذاة لليسار">يسار</button>
+
+                        <span class="divider"></span>
+
+                        <button onclick="insertTable()" class="btn-action" title="إدراج جدول">إدراج جدول</button>
+                        <button onclick="insertChecklistItem()" class="btn-action" title="قائمة خيارات">إضافة خيار</button>
+
+                        <span class="divider"></span>
+
+                        <select onchange="format('fontSize', this.value)" title="حجم الخط">
+                            <option value="3">حجم عادي</option>
+                            <option value="1">صغير جداً</option>
+                            <option value="2">صغير</option>
+                            <option value="4">متوسط</option>
+                            <option value="5">كبير</option>
+                            <option value="6">كبير جداً</option>
+                            <option value="7">ضخم</option>
+                        </select>
+
+                        <div class="color-selector">
+                            <span>اللون:</span>
+                            <input type="color" id="textColor" onchange="format('foreColor', this.value)" title="لون الخط">
+                        </div>
+
+                        <span class="divider"></span>
+
+                        <button onclick="clearFormatting()" class="btn-danger" title="مسح التنسيقات">مسح التنسيق</button>
+                        
+                        <span style="flex-grow: 1;"></span>
+                        
+                        <button onclick="document.getElementById('fileInput').click()" class="btn-action" title="فتح مستند">فتح مستند</button>
+                        <input type="file" id="fileInput" accept=".html" style="display: none;" onchange="importDocument(event)">
+                        
+                        <button onclick="exportActiveDocument()" class="btn-action" title="حفظ المستند">حفظ المستند</button>
+                        <button onclick="printDoc()" class="btn-primary" title="طباعة أو تصدير PDF">تصدير PDF / طباعة</button>
+                    </section>
+
+                    <article id="paper" class="paper" contenteditable="true">
+                        ابدأ كتابة مستندك هنا...
+                    </article>
+
+                </div>
+            </div>
+
+            <footer class="status-bar">
+                <span id="word-count">عدد الكلمات: 0</span>
+                <span>جاهز للعمل</span>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ترويسة نافذة الحوار المخصصة داخل الصفحة -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="custom-modal">
+            <div class="modal-body">
+                <h3 id="modal-title" class="modal-title">تنبيه</h3>
+                <p id="modal-message" class="modal-message">رسالة النظام تظهر هنا.</p>
+                <input type="text" id="modal-input" class="modal-input" style="display: none;">
+            </div>
+            <div class="modal-footer">
+                <button id="modal-btn-cancel" class="modal-btn modal-btn-cancel" style="display: none;">إلغاء</button>
+                <button id="modal-btn-confirm" class="modal-btn modal-btn-confirm">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let documents = [
+            { id: 'doc-1', name: 'المستند الأول', content: 'ابدأ كتابة مستندك هنا...' }
+        ];
+        let activeDocId = 'doc-1';
+
+        // محرك نوافذ الحوار المخصصة (الحل لمشاكل الحظر بالجوال)
+        function triggerModal(title, message, type = 'alert', defaultValue = '') {
+            return new Promise((resolve) => {
+                const overlay = document.getElementById('modal-overlay');
+                const titleEl = document.getElementById('modal-title');
+                const messageEl = document.getElementById('modal-message');
+                const inputEl = document.getElementById('modal-input');
+                const btnConfirm = document.getElementById('modal-btn-confirm');
+                const btnCancel = document.getElementById('modal-btn-cancel');
+
+                titleEl.textContent = title;
+                messageEl.textContent = message;
+
+                if (type === 'prompt') {
+                    inputEl.style.display = 'block';
+                    inputEl.value = defaultValue;
+                } else {
+                    inputEl.style.display = 'none';
+                }
+
+                if (type === 'confirm' || type === 'prompt') {
+                    btnCancel.style.display = 'inline-block';
+                } else {
+                    btnCancel.style.display = 'none';
+                }
+
+                overlay.classList.add('open');
+
+                function cleanup() {
+                    overlay.classList.remove('open');
+                    btnConfirm.onclick = null;
+                    btnCancel.onclick = null;
+                }
+
+                btnConfirm.onclick = function() {
+                    const result = type === 'prompt' ? inputEl.value : true;
+                    cleanup();
+                    resolve(result);
+                };
+
+                btnCancel.onclick = function() {
+                    cleanup();
+                    resolve(null);
+                };
+            });
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+        }
+
+        // الحفظ الآمن والمنظم للذاكرة لتجنب الانهيارات الأمنية
+        function saveToLocalStorage() {
+            try {
+                localStorage.setItem('medad_docs_save', JSON.stringify(documents));
+                localStorage.setItem('medad_active_doc_id', activeDocId);
+            } catch (e) {
+                console.warn("بيئة المعاينة تقيّد الوصول للمخزن المحلي. تم التبديل التلقائي للذاكرة المؤقتة.");
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const savedDocs = localStorage.getItem('medad_docs_save');
+                const savedActiveId = localStorage.getItem('medad_active_doc_id');
+                if (savedDocs) {
+                    documents = JSON.parse(savedDocs);
+                    activeDocId = savedActiveId || documents[0].id;
+                }
+            } catch (e) {
+                console.warn("تنبيه الحماية: قراءة الذاكرة معطلة بالمعاينة. تم بدء مساحة العمل المؤقتة.");
+            }
+        }
+
+        function renderSidebar() {
+            const listContainer = document.getElementById('doc-list');
+            if (!listContainer) return;
+            listContainer.innerHTML = '';
+
+            documents.forEach(doc => {
+                const docItem = document.createElement('div');
+                docItem.className = `doc-item ${doc.id === activeDocId ? 'active' : ''}`;
+                docItem.setAttribute('onclick', `switchDocument('${doc.id}')`);
+
+                docItem.innerHTML = `
+                    <span class="doc-name" title="${doc.name}">${doc.name}</span>
+                    <div class="doc-actions" onclick="event.stopPropagation()">
+                        <button class="btn-icon" onclick="renameDocument('${doc.id}')" title="إعادة تسمية">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"></path></svg>
+                        </button>
+                        <button class="btn-icon btn-icon-delete" onclick="deleteDocument('${doc.id}')" title="حذف">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(docItem);
+            });
+        }
+
+        function switchDocument(id) {
+            saveCurrentContent();
+            activeDocId = id;
+            const nextDoc = documents.find(d => d.id === activeDocId);
+            if (nextDoc) {
+                document.getElementById('paper').innerHTML = nextDoc.content;
+            }
+            renderSidebar();
+            saveToLocalStorage();
+            updateStats();
+
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            if (sidebar.classList.contains('open')) {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('open');
+            }
+        }
+
+        async function createNewDocument() {
+            const nameInput = await triggerModal("مستند جديد", "أدخل اسم المستند الجديد:", "prompt", `مستند جديد ${documents.length + 1}`);
+            if (nameInput === null) return;
+
+            const finalName = nameInput.trim() === "" ? `مستند غير معنون` : nameInput.trim();
+            const newId = 'doc-' + Date.now();
+
+            const newDoc = {
+                id: newId,
+                name: finalName,
+                content: 'ابدأ كتابة مستندك هنا...'
+            };
+
+            documents.push(newDoc);
+            switchDocument(newId);
+        }
+
+        async function renameDocument(id) {
+            const doc = documents.find(d => d.id === id);
+            if (!doc) return;
+
+            const newName = await triggerModal(`تعديل اسم المستند`, `أدخل الاسم الجديد لـ [${doc.name}]:`, "prompt", doc.name);
+            if (newName && newName.trim() !== "") {
+                doc.name = newName.trim();
+                renderSidebar();
+                saveToLocalStorage();
+            }
+        }
+
+        async function deleteDocument(id) {
+            if (documents.length <= 1) {
+                await triggerModal("تنبيه", "لا يمكن حذف المستند الأخير. يجب توفر مستند واحد على الأقل.", "alert");
+                return;
+            }
+
+            const confirmDelete = await triggerModal("تأكيد الحذف", "هل أنت متأكد من رغبتك في حذف هذا المستند نهائياً؟", "confirm");
+            if (!confirmDelete) return;
+
+            documents = documents.filter(d => d.id !== id);
+
+            if (activeDocId === id) {
+                activeDocId = documents[0].id;
+            }
+
+            const nextDoc = documents.find(d => d.id === activeDocId);
+            if (nextDoc) {
+                document.getElementById('paper').innerHTML = nextDoc.content;
+            }
+
+            renderSidebar();
+            saveToLocalStorage();
+            updateStats();
+        }
+
+        function format(command, value = null) {
+            document.execCommand(command, false, value);
+            saveCurrentContent();
+            updateStats();
+        }
+
+        function clearFormatting() {
+            document.execCommand('removeFormat', false, null);
+            saveCurrentContent();
+        }
+
+        function printDoc() {
+            window.print();
+        }
+
+        async function insertTable() {
+            const rowsInput = await triggerModal("إدراج جدول", "أدخل عدد الصفوف المطلوبة:", "prompt", "3");
+            if (rowsInput === null) return;
+            const colsInput = await triggerModal("إدراج جدول", "أدخل عدد الأعمدة المطلوبة:", "prompt", "3");
+            if (colsInput === null) return;
+
+            const rows = parseInt(rowsInput);
+            const cols = parseInt(colsInput);
+            
+            if (isNaN(rows) || isNaN(cols) || rows <= 0 || cols <= 0) {
+                await triggerModal("خطأ", "يرجى إدخال أرقام صحيحة وصالحة لإنشاء الجدول.", "alert");
+                return;
+            }
+
+            let tableHTML = '<table>';
+            for (let i = 0; i < rows; i++) {
+                tableHTML += '<tr>';
+                for (let j = 0; j < cols; j++) {
+                    tableHTML += '<td>خلايا...</td>';
+                }
+                tableHTML += '</tr>';
+            }
+            tableHTML += '</table><p><br></p>';
+
+            document.execCommand('insertHTML', false, tableHTML);
+            saveCurrentContent();
+        }
+
+        function insertChecklistItem() {
+            const checklistHTML = `
+                <div class="checklist-item" contenteditable="false">
+                    <input type="checkbox">
+                    <span contenteditable="true" style="outline: none;">نص الخيار...</span>
+                </div><p><br></p>
+            `;
+            document.execCommand('insertHTML', false, checklistHTML);
+            saveCurrentContent();
+        }
+
+        // تحسين دالة التحميل والتنزيل لتعمل على متصفحات الجوال والبيئات المقيدة
+        async function exportActiveDocument() {
+            try {
+                const activeDoc = documents.find(d => d.id === activeDocId);
+                if (!activeDoc) return;
+
+                const documentContent = document.getElementById('paper').innerHTML;
+                if (!documentContent.trim() || documentContent === 'ابدأ كتابة مستندك هنا...') {
+                    await triggerModal("تنبيه", "المستند فارغ، يرجى كتابة محتوى لتتمكن من حفظه.", "alert");
+                    return;
+                }
+                
+                const blob = new Blob([documentContent], { type: 'text/html' });
+                const downloadLink = document.createElement('a');
+                downloadLink.href = URL.createObjectURL(blob);
+                downloadLink.download = `${activeDoc.name}.html`;
+                
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+            } catch (error) {
+                // حل بديل في حال حظر التنزيل من متصفح المعاينة للجوال: نسخ الكود للحافظة
+                try {
+                    const documentContent = document.getElementById('paper').innerHTML;
+                    await navigator.clipboard.writeText(documentContent);
+                    await triggerModal("تنبيه الحماية", "بيئة المعاينة تمنع التنزيل المباشر. تم نسخ الكود البرمجي لمستندك بنجاح إلى الحافظة، يمكنك لصقه الآن وحفظه في أي مكان.", "alert");
+                } catch (err) {
+                    await triggerModal("خطأ", "تعذر تصدير الملف أو نسخه في هذه المعاينة المحدودة.", "alert");
+                }
+            }
+        }
+
+        function importDocument(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const importedName = file.name.replace('.html', '');
+                const newId = 'doc-' + Date.now();
+                const newDoc = {
+                    id: newId,
+                    name: importedName,
+                    content: e.target.result
+                };
+
+                documents.push(newDoc);
+                switchDocument(newId);
+            };
+            reader.readAsText(file);
+        }
+
+        function saveCurrentContent() {
+            const activeDoc = documents.find(d => d.id === activeDocId);
+            if (activeDoc) {
+                activeDoc.content = document.getElementById('paper').innerHTML;
+            }
+            saveToLocalStorage();
+        }
+
+        const paper = document.getElementById('paper');
+        const wordCountSpan = document.getElementById('word-count');
+
+        if (paper) {
+            paper.addEventListener('focus', function() {
+                if (paper.innerHTML.trim() === 'ابدأ كتابة مستندك هنا...') {
+                    paper.innerHTML = '';
+                    saveCurrentContent();
+                }
+            });
+
+            paper.addEventListener('input', () => {
+                saveCurrentContent();
+                updateStats();
+            });
+        }
+
+        function updateStats() {
+            if (!wordCountSpan || !paper) return;
+            const text = paper.innerText || paper.textContent;
+            const cleanText = text.trim().replace(/\s+/g, ' ');
+            const words = cleanText === '' ? 0 : cleanText.split(' ').length;
+            wordCountSpan.textContent = "عدد الكلمات: " + words;
+        }
+
+        // منع سحب التركيز بطريقة آمنة لا تلغي حدث اللمس (click) على الجوال
+        const toolbar = document.getElementById('toolbar');
+        if (toolbar) {
+            toolbar.addEventListener('mousedown', function(event) {
+                event.preventDefault(); // يمنع فقدان التحديد فقط دون إعاقة اللمس
+            });
+        }
+
+        // ==========================================
+        // حماية إضافية من خلال الـ JavaScript لمنع حركات الـ Zoom تماماً
+        // ==========================================
+        
+        // 1. منع التكبير باللمس الثنائي (Pinch-to-zoom) على هواتف الآيفون والجوالات
+        document.addEventListener('touchstart', function (event) {
+            if (event.touches.length > 1) {
+                event.preventDefault();
+            }
+        }, { passive: false });
+
+        // 2. منع التكبير عند الضغط المزدوج السريع المتتالي (Double-tap to zoom)
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // تهيئة التطبيق بأمان تام داخل try/catch لتجنب توقف الكود إذا تقيدت الذاكرة المحلية
+        window.addEventListener('load', () => {
+            try {
+                loadFromLocalStorage();
+                renderSidebar();
+                
+                const activeDoc = documents.find(d => d.id === activeDocId);
+                if (activeDoc && paper) {
+                    paper.innerHTML = activeDoc.content;
+                }
+                updateStats();
+            } catch (err) {
+                console.error("خطأ أثناء التهيئة المبدئية للموقع: ", err);
+            }
+        });
+    </script>
+</body>
+</html>
